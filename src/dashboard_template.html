@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Walkability and Mental Health | Interactive Dashboard</title>
+  <style>
+    :root {
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --blue: #0072B2;
+      --orange: #E69F00;
+      --vermillion: #D55E00;
+      --sky: #56B4E9;
+      --green: #009E73;
+      --gray: #9CA3AF;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .hero {
+      background: linear-gradient(120deg, #0b3c5d 0%, #0072B2 60%, #56B4E9 100%);
+      color: #fff;
+      padding: 2.2rem 1.25rem 2rem;
+    }
+    .hero-inner { max-width: 1400px; margin: 0 auto; }
+    .hero h1 { margin: 0 0 0.4rem; font-size: clamp(1.6rem, 3vw, 2.4rem); letter-spacing: -0.02em; }
+    .hero p { margin: 0; max-width: 900px; color: rgba(255,255,255,0.9); }
+    .hero .eyebrow { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.72rem; opacity: 0.85; margin-bottom: 0.5rem; }
+    .layout {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1.25rem;
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+    .controls {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1rem;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 1rem;
+    }
+    .controls h2 { margin: 0 0 0.75rem; font-size: 1rem; }
+    .controls label, .controls legend { font-size: 0.82rem; font-weight: 600; color: #374151; }
+    .controls select {
+      width: 100%;
+      margin: 0.3rem 0 0.85rem;
+      padding: 0.5rem 0.6rem;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 0.85rem;
+    }
+    fieldset {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.7rem 0.75rem;
+      margin: 0 0 0.85rem;
+    }
+    legend { padding: 0 0.25rem; }
+    .range-row { display: grid; grid-template-columns: 34px 1fr 42px; gap: 0.4rem; align-items: center; margin: 0.35rem 0; }
+    .range-row label { font-weight: 500; color: var(--muted); }
+    .range-row input[type="range"] { width: 100%; accent-color: var(--blue); }
+    .range-row output { font-variant-numeric: tabular-nums; font-size: 0.8rem; text-align: right; color: var(--muted); }
+    .check-row { display: flex; align-items: center; gap: 0.45rem; margin: 0.35rem 0; font-weight: 500; color: #374151; }
+    .check-row input { accent-color: var(--blue); }
+    .radio-row { display: flex; align-items: center; gap: 0.45rem; margin: 0.35rem 0; font-weight: 500; color: #374151; }
+    button {
+      width: 100%;
+      padding: 0.55rem 0.7rem;
+      border: 0;
+      border-radius: 8px;
+      background: var(--blue);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    button:hover { background: #005a8c; }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid rgba(0,114,178,0.35); outline-offset: 1px; }
+    .note { font-size: 0.72rem; color: var(--muted); margin: 0.75rem 0 0; }
+    .content { min-width: 0; display: grid; gap: 1rem; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.8rem 0.9rem;
+      box-shadow: var(--shadow);
+    }
+    .card .label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+    .card .value { font-size: 1.35rem; font-weight: 700; margin-top: 0.15rem; font-variant-numeric: tabular-nums; }
+    .card .sub { font-size: 0.72rem; color: var(--muted); margin-top: 0.1rem; }
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 0.9rem 1rem 0.6rem;
+      box-shadow: var(--shadow);
+    }
+    .chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; align-items: baseline; }
+    .chart-card h2 { margin: 0 0 0.35rem; font-size: 1rem; }
+    .chart-card p { margin: 0 0 0.5rem; font-size: 0.8rem; color: var(--muted); }
+    .plot { width: 100%; height: 560px; }
+    #metroChart { height: 480px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.65rem; font-size: 0.75rem; color: #374151; }
+    .legend-item { display: inline-flex; align-items: center; gap: 0.3rem; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .howto { font-size: 0.82rem; color: #374151; }
+    .howto ul { margin: 0.35rem 0 0.6rem; padding-left: 1.1rem; }
+    .howto li { margin: 0.25rem 0; }
+    footer {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1rem 1.25rem 2rem;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .empty {
+      display: grid;
+      place-items: center;
+      height: 100%;
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .controls { position: static; }
+      .plot { height: 460px; }
+      #metroChart { height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="eyebrow">CDC PLACES · EPA Smart Location Database · ACS 2020-2024</div>
+      <h1>Walkability and Mental Health</h1>
+      <p>
+        Explore how neighborhood walkability relates to frequent mental distress across
+        U.S. census tracts, and whether walkable places are also affordable. Filters update
+        the scatter plot, the metro comparison, and the summary cards.
+      </p>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="controls" aria-label="Dashboard filters">
+      <h2>Filters</h2>
+
+      <label for="state">State</label>
+      <select id="state" aria-label="Filter by state"></select>
+
+      <label for="metro">Metro area (CBSA)</label>
+      <select id="metro" aria-label="Filter by metro area"></select>
+
+      <fieldset>
+        <legend>Walkability range</legend>
+        <div class="range-row">
+          <label for="wmin">Min</label>
+          <input type="range" id="wmin" min="0" max="20" step="0.5" value="0" aria-label="Minimum walkability">
+          <output id="wminOut" for="wmin">0.0</output>
+        </div>
+        <div class="range-row">
+          <label for="wmax">Max</label>
+          <input type="range" id="wmax" min="0" max="20" step="0.5" value="20" aria-label="Maximum walkability">
+          <output id="wmaxOut" for="wmax">20.0</output>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Rent-burden tier</legend>
+        <label class="check-row"><input type="checkbox" class="rbt" value="low" checked> Low (&lt;30%)</label>
+        <label class="check-row"><input type="checkbox" class="rbt" value="moderate" checked> Moderate (30-50%)</label>
+        <label class="check-row"><input type="checkbox" class="rbt" value="high" checked> High (50%+)</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Color points by</legend>
+        <label class="radio-row"><input type="radio" name="colorMode" value="rent" checked> Rent burden</label>
+        <label class="radio-row"><input type="radio" name="colorMode" value="quadrant"> Walkable &amp; affordable</label>
+      </fieldset>
+
+      <button id="reset" type="button">Reset filters</button>
+      <p class="note">
+        The rent-burden tier is the share of renters in a tract spending 30% or more of
+        income on rent. It is a tract-level share, not a household-level category.
+      </p>
+    </aside>
+
+    <section class="content">
+      <div class="cards" id="cards" aria-live="polite"></div>
+
+      <div class="chart-card">
+        <div class="chart-head">
+          <h2>Walkability vs. frequent mental distress</h2>
+          <div id="legend" class="legend" aria-label="Color legend"></div>
+        </div>
+        <p>Each point is a census tract. The dotted line marks the mean mental distress in the current filter.</p>
+        <div id="scatter" class="plot" role="img" aria-label="Scatter plot of walkability index versus frequent mental distress"></div>
+      </div>
+
+      <div class="chart-card">
+        <h2>Walkable and affordable tracts by metro</h2>
+        <p>Top 15 CBSAs by tract count within the current state and walkability filters. The metro dropdown does not change this chart.</p>
+        <div id="metroChart" class="plot" role="img" aria-label="Bar chart of walkable and walkable-affordable tract shares by metro"></div>
+      </div>
+
+      <div class="chart-card howto">
+        <h2>How to read this dashboard</h2>
+        <ul>
+          <li><strong>Walkability</strong> is the EPA National Walkability Index (1-20), averaged from block groups to tracts with population weights.</li>
+          <li><strong>Frequent mental distress</strong> is the CDC PLACES model-based percentage of adults reporting 14 or more poor mental-health days in the past 30 days.</li>
+          <li><strong>Walkable</strong> means an index of 10.5 or higher (above the national average). <strong>Affordable</strong> means fewer than 30% of renters are cost-burdened.</li>
+          <li>The scatter is cross-sectional. Hover over a point for tract details; use the controls to narrow the view.</li>
+          <li>These are associations, not causal effects. PLACES values are model-based, and tract averages do not describe individuals.</li>
+          <li>Kentucky and Pennsylvania are not in the sample because the 2025 PLACES release has no mental-distress estimate for their tracts.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Sources: CDC PLACES 2025 census-tract release; EPA Smart Location Database v3;
+    U.S. Census Bureau ACS 2020-2024 5-year estimates. Analytic sample: 77,934 tracts
+    in 48 states and the District of Columbia; Kentucky and Pennsylvania lack
+    mental-distress estimates in this PLACES release. Built with Plotly. See <code>data/processed/statistical_tests.md</code> and
+    <code>data/processed/quality_audit.md</code> for methods and limitations.
+  </footer>
+
+  <script>__PLOTLY_JS__</script>
+  <script>
+    const DATA = __DATA_JSON__;
+    const ALL = DATA.tracts;
+
+    const stateSel = document.getElementById("state");
+    const metroSel = document.getElementById("metro");
+    const wminEl = document.getElementById("wmin");
+    const wmaxEl = document.getElementById("wmax");
+    const wminOut = document.getElementById("wminOut");
+    const wmaxOut = document.getElementById("wmaxOut");
+    const cardsEl = document.getElementById("cards");
+    const legendEl = document.getElementById("legend");
+    const resetEl = document.getElementById("reset");
+
+    const RENT_COLORS = { low: "#56B4E9", moderate: "#E69F00", high: "#D55E00" };
+    const QUAD_COLORS = {
+      "Walkable & affordable": "#009E73",
+      "Walkable, not affordable": "#0072B2",
+      "Affordable, not walkable": "#E69F00",
+      "Neither": "#9CA3AF"
+    };
+    const PLOT_CONFIG = {
+      responsive: true,
+      displaylogo: false,
+      modeBarButtonsToRemove: ["lasso2d", "select2d"]
+    };
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function uniqueSorted(values) {
+      return [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    }
+
+    function colorMode() {
+      return document.querySelector('input[name="colorMode"]:checked').value;
+    }
+
+    function colorFor(d, mode) {
+      if (mode === "rent") return RENT_COLORS[d.rbt] || "#9CA3AF";
+      if (d.walkable && d.affordable) return QUAD_COLORS["Walkable & affordable"];
+      if (d.walkable) return QUAD_COLORS["Walkable, not affordable"];
+      if (d.affordable) return QUAD_COLORS["Affordable, not walkable"];
+      return QUAD_COLORS["Neither"];
+    }
+
+    function renderLegend(mode) {
+      const entries = mode === "rent"
+        ? [
+            ["Low rent burden (<30%)", RENT_COLORS.low],
+            ["Moderate (30-50%)", RENT_COLORS.moderate],
+            ["High (50%+)", RENT_COLORS.high]
+          ]
+        : Object.entries(QUAD_COLORS);
+      legendEl.innerHTML = entries
+        .map(([label, color]) =>
+          `<span class="legend-item"><span class="swatch" style="background:${color}"></span>${escapeHtml(label)}</span>`
+        )
+        .join("");
+    }
+
+    function populateStates() {
+      const states = [];
+      const seen = new Set();
+      ALL.forEach((d) => {
+        if (d.st && !seen.has(d.st)) {
+          seen.add(d.st);
+          states.push([d.st, d.sn]);
+        }
+      });
+      states.sort((a, b) => a[1].localeCompare(b[1]));
+      stateSel.innerHTML = '<option value="">All states</option>' +
+        states.map(([abbr, name]) => `<option value="${abbr}">${abbr} - ${escapeHtml(name)}</option>`).join("");
+    }
+
+    function populateMetros() {
+      const state = stateSel.value;
+      const current = metroSel.value;
+      const metros = uniqueSorted(
+        ALL.filter((d) => !state || d.st === state).map((d) => d.cbsa)
+      );
+      metroSel.innerHTML = '<option value="">All metro areas</option>' +
+        metros.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("");
+      if (metros.includes(current)) metroSel.value = current;
+    }
+
+    function selectedRentTiers() {
+      return new Set([...document.querySelectorAll(".rbt:checked")].map((el) => el.value));
+    }
+
+    function filteredRows(ignoreMetro = false) {
+      const state = stateSel.value;
+      const metro = ignoreMetro ? "" : metroSel.value;
+      const wmin = Number(wminEl.value);
+      const wmax = Number(wmaxEl.value);
+      const tiers = selectedRentTiers();
+      return ALL.filter((d) =>
+        (!state || d.st === state) &&
+        (!metro || d.cbsa === metro) &&
+        d.w >= wmin && d.w <= wmax &&
+        tiers.has(d.rbt)
+      );
+    }
+
+    function mean(values) {
+      if (!values.length) return NaN;
+      return values.reduce((sum, value) => sum + value, 0) / values.length;
+    }
+
+    function pearson(xs, ys) {
+      if (xs.length < 3) return NaN;
+      const mx = mean(xs);
+      const my = mean(ys);
+      let num = 0;
+      let dx2 = 0;
+      let dy2 = 0;
+      for (let i = 0; i < xs.length; i += 1) {
+        const dx = xs[i] - mx;
+        const dy = ys[i] - my;
+        num += dx * dy;
+        dx2 += dx * dx;
+        dy2 += dy * dy;
+      }
+      const denom = Math.sqrt(dx2 * dy2);
+      return denom === 0 ? NaN : num / denom;
+    }
+
+    function renderCards(rows) {
+      const n = rows.length;
+      if (!n) {
+        cardsEl.innerHTML = '<div class="card"><div class="label">Tracts</div><div class="value">0</div><div class="sub">No tracts match the current filters.</div></div>';
+        return;
+      }
+      const meanDistress = mean(rows.map((d) => d.m));
+      const pctWalkable = 100 * mean(rows.map((d) => d.walkable));
+      const pctAffordable = 100 * mean(rows.map((d) => d.affordable));
+      const pctBoth = 100 * mean(rows.map((d) => d.wa));
+      const r = pearson(rows.map((d) => d.w), rows.map((d) => d.m));
+      const cards = [
+        ["Tracts", n.toLocaleString(), "in current filter"],
+        ["Mean distress", `${meanDistress.toFixed(1)}%`, "adults with 14+ poor days"],
+        ["Walkable", `${pctWalkable.toFixed(1)}%`, "index >= 10.5"],
+        ["Affordable", `${pctAffordable.toFixed(1)}%`, "<30% renters cost-burdened"],
+        ["Walkable & affordable", `${pctBoth.toFixed(1)}%`, "both conditions"],
+        ["Walkability-distress r", Number.isFinite(r) ? r.toFixed(2) : "n/a", "Pearson correlation"]
+      ];
+      cardsEl.innerHTML = cards
+        .map(([label, value, sub]) =>
+          `<div class="card"><div class="label">${escapeHtml(label)}</div><div class="value">${escapeHtml(value)}</div><div class="sub">${escapeHtml(sub)}</div></div>`
+        )
+        .join("");
+    }
+
+    function renderScatter(rows) {
+      const mode = colorMode();
+      renderLegend(mode);
+      const el = document.getElementById("scatter");
+      if (!rows.length) {
+        Plotly.purge(el);
+        el.innerHTML = '<div class="empty">No tracts match the current filters.<br>Try widening the walkability range or checking another rent-burden tier.</div>';
+        return;
+      }
+      const meanDistress = mean(rows.map((d) => d.m));
+      const trace = {
+        x: rows.map((d) => d.w),
+        y: rows.map((d) => d.m),
+        customdata: rows.map((d) => [d.id, d.co, d.st, d.w, d.m, d.rb, d.inc, d.renter]),
+        mode: "markers",
+        type: "scattergl",
+        marker: {
+          size: 4,
+          color: rows.map((d) => colorFor(d, mode)),
+          opacity: 0.55,
+          line: { width: 0 }
+        },
+        hovertemplate:
+          "<b>Tract %{customdata[0]}</b><br>" +
+          "%{customdata[1]} County, %{customdata[2]}<br>" +
+          "Walkability: %{customdata[3]:.3f}<br>" +
+          "Mental distress: %{customdata[4]:.1f}%<br>" +
+          "Rent-burdened share: %{customdata[5]:.2f}%<br>" +
+          "Median income: $%{customdata[6]:,.0f}<br>" +
+          "Renter share: %{customdata[7]:.1f}%<extra></extra>"
+      };
+      const layout = {
+        margin: { l: 64, r: 18, t: 8, b: 58 },
+        paper_bgcolor: "#ffffff",
+        plot_bgcolor: "#ffffff",
+        font: { family: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif", color: "#1f2937" },
+        xaxis: {
+          title: "Walkability index (1 = least walkable, 20 = most walkable)",
+          range: [0, 20],
+          gridcolor: "#e5e7eb",
+          zeroline: false
+        },
+        yaxis: {
+          title: "Adults with 14+ poor mental-health days (%)",
+          range: [4, 40],
+          gridcolor: "#e5e7eb",
+          zeroline: false
+        },
+        hoverlabel: { bgcolor: "#ffffff", bordercolor: "#d1d5db", font: { color: "#1f2937" } },
+        shapes: [{
+          type: "line",
+          x0: 0,
+          x1: 20,
+          y0: meanDistress,
+          y1: meanDistress,
+          line: { color: "#9ca3af", width: 1, dash: "dot" }
+        }],
+        annotations: [{
+          x: 19.6,
+          y: meanDistress,
+          text: `Filtered mean ${meanDistress.toFixed(1)}%`,
+          showarrow: false,
+          xanchor: "right",
+          yanchor: "bottom",
+          font: { size: 10, color: "#6b7280" }
+        }]
+      };
+      Plotly.react(el, [trace], layout, PLOT_CONFIG);
+    }
+
+    function metroSummary(rows) {
+      const map = new Map();
+      rows.forEach((d) => {
+        if (!d.cbsa) return;
+        if (!map.has(d.cbsa)) map.set(d.cbsa, { n: 0, walkable: 0, both: 0 });
+        const item = map.get(d.cbsa);
+        item.n += 1;
+        item.walkable += d.walkable;
+        item.both += d.wa;
+      });
+      return [...map.entries()]
+        .filter(([, item]) => item.n >= 100)
+        .map(([name, item]) => ({
+          name,
+          n: item.n,
+          pctWalkable: (100 * item.walkable) / item.n,
+          pctBoth: (100 * item.both) / item.n
+        }))
+        .sort((a, b) => b.pctWalkable - a.pctWalkable)
+        .slice(0, 15)
+        .reverse();
+    }
+
+    function renderMetroChart(rows) {
+      const el = document.getElementById("metroChart");
+      const summary = metroSummary(rows);
+      if (!summary.length) {
+        Plotly.purge(el);
+        el.innerHTML = '<div class="empty">No metro area has at least 100 tracts in the current filter.</div>';
+        return;
+      }
+      const names = summary.map((d) => d.name);
+      const traceWalkable = {
+        type: "bar",
+        orientation: "h",
+        y: names,
+        x: summary.map((d) => d.pctWalkable),
+        name: "Walkable",
+        marker: { color: "#0072B2" },
+        hovertemplate: "%{y}<br>%{x:.1f}% walkable<extra></extra>"
+      };
+      const traceBoth = {
+        type: "bar",
+        orientation: "h",
+        y: names,
+        x: summary.map((d) => d.pctBoth),
+        name: "Walkable & affordable",
+        marker: { color: "#E69F00" },
+        hovertemplate: "%{y}<br>%{x:.1f}% walkable & affordable<extra></extra>"
+      };
+      const layout = {
+        barmode: "group",
+        margin: { l: 190, r: 20, t: 8, b: 48 },
+        paper_bgcolor: "#ffffff",
+        plot_bgcolor: "#ffffff",
+        font: { family: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif", color: "#1f2937" },
+        xaxis: { title: "Share of tracts (%)", range: [0, 100], gridcolor: "#e5e7eb" },
+        yaxis: { automargin: true, tickfont: { size: 10 } },
+        legend: { orientation: "h", x: 0, y: 1.08, xanchor: "left", yanchor: "bottom" },
+        hoverlabel: { bgcolor: "#ffffff", bordercolor: "#d1d5db", font: { color: "#1f2937" } }
+      };
+      Plotly.react(el, [traceWalkable, traceBoth], layout, PLOT_CONFIG);
+    }
+
+    let pending = false;
+    function scheduleRender() {
+      if (pending) return;
+      pending = true;
+      window.requestAnimationFrame(() => {
+        pending = false;
+        render();
+      });
+    }
+
+    function syncRange() {
+      let min = Number(wminEl.value);
+      let max = Number(wmaxEl.value);
+      if (min > max) {
+        if (document.activeElement === wminEl) {
+          max = min;
+          wmaxEl.value = max;
+        } else {
+          min = max;
+          wminEl.value = min;
+        }
+      }
+      wminOut.textContent = min.toFixed(1);
+      wmaxOut.textContent = max.toFixed(1);
+    }
+
+    function render() {
+      syncRange();
+      const rows = filteredRows(false);
+      const metroRows = filteredRows(true);
+      renderCards(rows);
+      renderScatter(rows);
+      renderMetroChart(metroRows);
+    }
+
+    stateSel.addEventListener("change", () => {
+      populateMetros();
+      render();
+    });
+    metroSel.addEventListener("change", render);
+    wminEl.addEventListener("input", scheduleRender);
+    wmaxEl.addEventListener("input", scheduleRender);
+    document.querySelectorAll(".rbt").forEach((el) => el.addEventListener("change", render));
+    document.querySelectorAll('input[name="colorMode"]').forEach((el) => el.addEventListener("change", render));
+    resetEl.addEventListener("click", () => {
+      stateSel.value = "";
+      metroSel.value = "";
+      wminEl.value = 0;
+      wmaxEl.value = 20;
+      document.querySelectorAll(".rbt").forEach((el) => { el.checked = true; });
+      document.querySelector('input[name="colorMode"][value="rent"]').checked = true;
+      populateMetros();
+      render();
+    });
+
+    populateStates();
+    populateMetros();
+    render();
+  </script>
+</body>
+</html>
