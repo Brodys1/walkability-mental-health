@@ -8,33 +8,24 @@
 
 ## Project Description
 
-This study aims to determine whether walkable communities correlate with better mental health, while also examining how housing affordability affects that association. Data from the EPA National Walkability Index and CDC PLACES will be merged to create a set of variables reflecting the walkability of each census tract and the prevalence of frequent mental distress. Using Census ACS variables for rent, rent burden, and income, the study will explore whether the relationship between walkability and mental health holds after accounting for housing costs. It will produce a set of static graphics and an interactive dashboard that allows users to explore these variables at the census tract level. Additionally, the study will assess the limitations of this approach, namely the use of modeled health data, the ecological fallacy, and the possibility of residential self-selection.
+This research explores if there is a link between good walkability and good mental health. It investigates if this relationship is modified by housing affordability. Data from both the EPA National Walkability Index and CDC PLACES is combined at the census tract level. This is supplemented with Census ACS information on rent, rent burden, income and type of tenure. The project includes data cleaning, statistical analysis, static figures and an interactive dashboard.
 
-## Project Outline / Plan
+## Key Findings
 
-### Interface Plan
+Based on 77,934 complete-case tracts:
 
-- Interactive dashboard (HTML file built with Plotly)
-- Filters for state or metro area, walkability score, and rent burden
-- Scatter plot of walkability vs. mental distress, with tract details on hover
+- Raw walkability and mental distress are essentially uncorrelated (r = 0.003).
+- After adjusting for income, rent burden, and renter share, higher walkability is associated with slightly lower mental distress (-0.44 points per SD). Income is the strongest correlate.
+- Walkable tracts are much less likely to be affordable (7.8% vs. 21.2%).
 
-### Data Collection and Storage Plan
+These are cross-sectional associations, not causal effects. Full results are in `data/processed/statistical_tests.md`.
 
-- Sources:
-  - [EPA National Walkability Index](https://www.epa.gov/smartgrowth/smart-location-mapping) (block group level)
-  - [CDC PLACES census tract data](https://data.cdc.gov/d/yjkw-uj5s) (frequent mental distress)
-  - [Census ACS 5-year estimates](https://www.census.gov/data/developers/data-sets/acs-5year.html) (rent, rent burden, income)
-- Download each source as CSV or through the Census API using a Python script
-- Join the datasets on census tract ID
-- Store raw files in `data/raw/` (not tracked by Git) and the cleaned, merged file in `data/processed/`
+## Data Sources
 
-### Data Analysis and Visualization Plan
-
-- Clean the merged data and document each decision
-- Calculate descriptive statistics for all key variables
-- Run an ANOVA across walkability groups and a regression controlling for income and rent burden
-- Create static visualizations, including a box plot, scatter plot, and heatmap
-- Build the interactive dashboard and write a bias and limitations discussion
+- [CDC PLACES, census tract data, 2025 release](https://data.cdc.gov/d/yjkw-uj5s)
+- [EPA Smart Location Database v3](https://www.epa.gov/smartgrowth/smart-location-mapping)
+- [Census ACS 5-year estimates, 2020-2024](https://www.census.gov/data/developers/data-sets/acs-5year.html)
+- [Census 2020-to-2010 tract relationship file](https://www2.census.gov/geo/docs/maps-data/data/rel2020/tract/tab20_tract20_tract10_natl.txt)
 
 ## Repository Structure
 
@@ -44,14 +35,39 @@ This study aims to determine whether walkable communities correlate with better 
 ├── data
 │   ├── data_dictionary.md
 │   ├── processed
-│   └── raw         # Not tracked
+│   └── raw
 ├── figures
-├── LICENSE
-├── notebooks
-├── README.md
+├── requirements.txt
 └── src
-    └── download_data.py
+    ├── analyze_data.py
+    ├── build_dashboard.py
+    ├── dashboard_template.html
+    ├── download_data.py
+    ├── prepare_data.py
+    └── visualize_data.py
 ```
+
+## Getting Started
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+python src/download_data.py
+python src/prepare_data.py
+python src/analyze_data.py
+python src/visualize_data.py
+python src/build_dashboard.py
+```
+
+Open `dashboard.html` in a browser. It is self-contained and works offline.
+
+## Limitations
+
+- PLACES values are modeled estimates; Kentucky and Pennsylvania have no mental-distress data.
+- Data sources cover different years.
+- Tract-level results do not describe individuals (ecological fallacy), and residents self-select into neighborhoods.
 
 ## License
 
